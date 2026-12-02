@@ -282,22 +282,31 @@ char ynValidation(string question) {
 string nameValidation(string question) {
     string name;
     bool valid = false;
+
     while (!valid) {
         cout << question;
         getline(cin, name);
 
         valid = true;
+
+        // Reject empty names or names containing only whitespace
+        if (name.find_first_not_of(" \t\n\r") == string::npos) {
+            valid = false;
+        }
+
+        // Reject names containing numbers
         for (char c : name) {
-            if (isdigit(c)) {
+            if (isdigit(static_cast<unsigned char>(c))) {
                 valid = false;
                 break;
             }
         }
 
         if (!valid) {
-            cout << "Invalid input. Please enter a name without numbers.\n";
+            cout << "Invalid input. Please enter a valid name.\n";
         }
     }
+
     return name;
 }
 //receives the prompt, asks for input, check if the input starts with +63 and if its exactly 13 digits, if not, invalidate, if yes, returns the number
@@ -358,29 +367,12 @@ string branchChoice() {
 
 string orderFilePath(int num);
 
-struct OrderReportData {
+struct Order {
     string id;
     string customerName;
     string branch;
     double total = 0.0;
     vector<pair<string, pair<int, double>>> items;
-};
-
-class orders {
-public:
-    int generateID() const;
-    static string orderFilePath(int num);
-    static void displayAllOrders();
-    static vector<OrderReportData> loadOrderReportData();
-    static void displayOrdersByBranch();
-    static void displayOrdersByMenuItem();
-    static void displayOrderTotalsByBranchAndItem();
-    static void displayTotalPayments();
-    static int askOrderNumber(const string& question);
-    static void displayOneOrder();
-    static void deleteOrder();
-    static void displayRemainingStocks();
-    static void orderMenu();
 };
 
 class User {
@@ -454,6 +446,24 @@ public:
 
 class manager: public User {
 public:
+    static void menu();
+};
+
+class OrderManager : public manager {
+public:
+    static int generateID();
+    static string orderFilePath(int num);
+    static void displayAllOrders();
+    static vector<Order> loadOrderReportData();
+    static void displayOrdersByBranch();
+    static void displayOrdersByMenuItem();
+    static void displayOrderTotalsByBranchAndItem();
+    static void displayTotalPayments();
+    static int askOrderNumber(const string& question);
+    static void displayOneOrder();
+    static void deleteOrder();
+    static void displayRemainingStocks();
+    static void orderMenu();
     static void menu();
 };
 
@@ -824,7 +834,7 @@ private:
 
 
 
-class menuitem {
+class MenuItem {
 private:
     string id;           // item code
     string name;
@@ -853,7 +863,7 @@ private:
     }
 
 public:
-    menuitem(string id = "",
+    MenuItem(string id = "",
              string name = "",
              string description = "",
              string type = "",
@@ -913,10 +923,10 @@ public:
     }
 
     // Loads one item from txt file
-    static menuitem load(string code) {
+    static MenuItem load(string code) {
         ifstream file("menuitems/" + code + ".txt");
         if (!file)
-            return menuitem();
+            return MenuItem();
 
         string n, d, t, line, c;
         int q = 0, s = 0;
@@ -936,7 +946,7 @@ public:
         p = stod(line);
         getline(file, c);
 
-        return menuitem(c,n,d,t,p,s,q);
+        return MenuItem(c,n,d,t,p,s,q);
     }
     void show() const {
         cout << endl;
@@ -999,7 +1009,7 @@ public:
                 return;
             }
 
-            menuitem item;
+            MenuItem item;
 
             item.setName(Valid("Enter item name:"));
             item.setDescription(Valid("Enter item description:"));
@@ -1056,7 +1066,6 @@ public:
             return;
         }
 
-        cout << "Display the List:" << endl;
         cout << "1. By Menu Item List Format" << endl;
         cout << "2. Alphabetically" << endl;
 
@@ -1133,7 +1142,7 @@ public:
 };
 
 
-void orders::displayAllOrders() {
+void OrderManager::displayAllOrders() {
     struct OrderEntry {
         string id;
         string customerName;
@@ -1172,7 +1181,7 @@ void orders::displayAllOrders() {
         return;
     }
 
-    cout << "Display the Orders:" << endl
+    cout << "Show the Orders:" << endl
          << "1. List Format" << endl
          << "2. Alphabetically" << endl
          << "Enter your choice (1-2): ";
@@ -1190,8 +1199,8 @@ void orders::displayAllOrders() {
         cout << order.id << " " << order.customerName << " " << order.cost << endl;
 }
 
-vector<OrderReportData> orders::loadOrderReportData() {
-    vector<OrderReportData> records;
+vector<Order> OrderManager::loadOrderReportData() {
+    vector<Order> records;
     ifstream indexFile("orderlist.txt");
     string indexLine;
 
@@ -1200,7 +1209,7 @@ vector<OrderReportData> orders::loadOrderReportData() {
         size_t separator = indexLine.find(' ');
         if (separator == string::npos) continue;
 
-        OrderReportData order;
+        Order order;
         order.id = indexLine.substr(0, separator);
         try {
             order.total = stod(indexLine.substr(separator + 1));
@@ -1241,8 +1250,8 @@ vector<OrderReportData> orders::loadOrderReportData() {
     return records;
 }
 
-void orders::displayOrdersByBranch() {
-    vector<OrderReportData> orders = loadOrderReportData();
+void OrderManager::displayOrdersByBranch() {
+    vector<Order> orders = loadOrderReportData();
     vector<string> branches;
     for (const auto& order : orders) {
         if (!order.branch.empty() &&
@@ -1274,8 +1283,8 @@ void orders::displayOrdersByBranch() {
     if (!found) cout << "No orders found for this branch." << endl;
 }
 
-void orders::displayOrdersByMenuItem() {
-    vector<OrderReportData> orders = loadOrderReportData();
+void OrderManager::displayOrdersByMenuItem() {
+    vector<Order> orders = loadOrderReportData();
     string menuList[MAX_ITEMS][4];
     int menuCount = LoadMenuList(menuList);
 
@@ -1308,8 +1317,8 @@ void orders::displayOrdersByMenuItem() {
     if (!found) cout << "No orders contain this menu item." << endl;
 }
 
-void orders::displayOrderTotalsByBranchAndItem() {
-    vector<OrderReportData> orders = loadOrderReportData();
+void OrderManager::displayOrderTotalsByBranchAndItem() {
+    vector<Order> orders = loadOrderReportData();
 
     struct BranchTotal { string name; int count = 0; double sales = 0.0; };
     struct ItemTotal { string name; int quantity = 0; int orderCount = 0; double sales = 0.0; };
@@ -1353,7 +1362,7 @@ void orders::displayOrderTotalsByBranchAndItem() {
              << " | Total: PHP " << fixed << setprecision(2) << entry.sales << endl;
 }
 
-void orders::displayTotalPayments() {
+void OrderManager::displayTotalPayments() {
     ifstream file("orderlist.txt");
     double total = 0;
     int count = 0;
@@ -1369,7 +1378,7 @@ void orders::displayTotalPayments() {
          << "\nTotal Payments Received: PHP " << fixed << setprecision(2) << total << endl;
 }
 
-int orders::askOrderNumber(const string& question) {
+int OrderManager::askOrderNumber(const string& question) {
     string orderID;
     while (true) {
         cout << question;
@@ -1391,7 +1400,7 @@ int orders::askOrderNumber(const string& question) {
 }
 
 
-int orders::generateID() const {
+int OrderManager::generateID() {
     string line;
     int latestID = 1;
     ifstream file("orderlist.txt");
@@ -1404,11 +1413,11 @@ int orders::generateID() const {
     return latestID;
 }
 
-string orders::orderFilePath(int num) {
+string OrderManager::orderFilePath(int num) {
     return "orders/O-" + format("{:03}", num) + ".txt";
 }
 
-void orders::displayOneOrder() {
+void OrderManager::displayOneOrder() {
     int num = askOrderNumber("Enter order ID to display (e.g., O-001): ");
     if (num == -1) return;
     ifstream file(orderFilePath(num));
@@ -1421,7 +1430,7 @@ void orders::displayOneOrder() {
     while (getline(file, line)) cout << line << '\n';
 }
 
-void orders::deleteOrder() {
+void OrderManager::deleteOrder() {
     ifstream list("orderlist.txt");
     string line;
     bool hasOrders = false;
@@ -1535,7 +1544,7 @@ void orders::deleteOrder() {
     cout << "Order has been deleted." << endl;
     cout << "Stock has been restored for " << restoredItems << " menu item(s)." << endl;
 }
-void orders::displayRemainingStocks() {
+void OrderManager::displayRemainingStocks() {
     string list[MAX_ITEMS][4];
     int count = LoadMenuList(list);
     cout << "\nRemaining Stocks\n";
@@ -1544,18 +1553,22 @@ void orders::displayRemainingStocks() {
              << (stoi(list[i][2]) == 0 ? " (Sold Out)" : "") << '\n';
 }
 
-void orders::orderMenu() {
+void OrderManager::menu() {
+    orderMenu();
+}
+
+void OrderManager::orderMenu() {
     int choice;
     do {
         cout << "\nOrder Menu:\n"
-             << "1. Display All Orders\n"
-             << "2. Display One Order\n"
+             << "1. Show All Orders\n"
+             << "2. Show One Order\n"
              << "3. Delete Order\n"
-             << "4. Display Total Payments Received\n"
-             << "5. Display Remaining Stocks\n"
-             << "6. Display Orders by Branch\n"
-             << "7. Display Orders by Menu Item\n"
-             << "8. Display Total Orders per Branch and Menu Item\n"
+             << "4. Show Total Payments Received\n"
+             << "5. Show Remaining Stocks\n"
+             << "6. Show Orders by Branch\n"
+             << "7. Show Orders by Menu Item\n"
+             << "8. Show Total Orders per Branch and Menu Item\n"
              << "0. Back\n\nEnter your choice (0-8): ";
         choice = intValidation(8, 0);
         switch (choice) {
@@ -1579,7 +1592,7 @@ void DisplayItems() {
     int choice = Range("Enter your choice (0-2):", 0, 2);
 
     if (choice == 1) {
-        menuitem::showall();
+        MenuItem::showall();
     }
     else if (choice == 2) {
         string code;
@@ -1594,7 +1607,7 @@ void DisplayItems() {
             return;
         }
 
-        menuitem item = menuitem::load(code);
+        MenuItem item = MenuItem::load(code);
 
         if (item.getId() == "") {
             cout << "Item code not found." << endl;
@@ -1605,16 +1618,12 @@ void DisplayItems() {
     }
 }
 
-class OrderManager : public manager {
-public:
-    void menu() {
-        // The orders class owns the individual order operations.
-        orders::orderMenu();
-    }
-};
-
 class MenuManager : public manager {
 public:
+    static void addMenuItem() { MenuItem::addmenu(); }
+    static void showMenuItems() { DisplayItems(); }
+    static void deleteMenuItem() { MenuItem::deleteitem(); }
+
     void menu() {
         int action;
         do {
@@ -1627,13 +1636,13 @@ public:
 
             if (action == 1) {
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                menuitem::addmenu();
+                addMenuItem();
             } else if (action == 2) {
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                DisplayItems();
+                showMenuItems();
             } else if (action == 3) {
                 cin.ignore(numeric_limits<streamsize>::max(), '\n');
-                menuitem::deleteitem();
+                deleteMenuItem();
             }
         } while (action != 0);
     }
