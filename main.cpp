@@ -1,4 +1,4 @@
-#include "group_header.h"
+    #include "CFM_header.h"
 
 int main() {
     filesystem::create_directories("orders");
@@ -40,11 +40,11 @@ Orderblock:
         goto start;
     }
 
-    vector<menuitem> items;
+    vector<MenuItem> items;
     for (int i = 0; i < menuCount; i++)
-        items.push_back(menuitem::load(menuList[i][0]));
+        items.push_back(MenuItem::load(menuList[i][0]));
 
-    vector<pair<menuitem, int>> cart;
+    vector<pair<MenuItem, int>> cart;
     int choice;
     do {
         cout << "\nOur Menu:\n";
@@ -57,19 +57,20 @@ Orderblock:
         cin.ignore(numeric_limits<streamsize>::max(), '\n');
         if (choice == 0) break;
 
-        menuitem selected = items[choice - 1];
+        // Pointer to the selected menu item; it refers to the existing vector element.
+        MenuItem* selected = &items[choice - 1];
         int quantity = Range("Enter quantity:", 1, 99999);
         int found = -1;
         for (size_t i = 0; i < cart.size(); i++)
-            if (cart[i].first.getId() == selected.getId()) found = (int)i;
+            if (cart[i].first.getId() == selected->getId()) found = (int)i;
 
         int alreadyOrdered = found == -1 ? 0 : cart[found].second;
-        if (alreadyOrdered + quantity > selected.getStock()) {
-            cout << "Sorry, the requested quantity for " << selected.getName()
+        if (alreadyOrdered + quantity > selected->getStock()) {
+            cout << "Sorry, the requested quantity for " << selected->getName()
                  << " is not available. Please enter a lower quantity.\n";
                  goto Orderblock;
         } else if (found == -1) {
-            cart.push_back({selected, quantity});
+            cart.push_back({*selected, quantity});
         } else {
             cart[found].second += quantity;
         }
@@ -91,12 +92,11 @@ Orderblock:
     }
     cout << "Total Payment: PHP " << fixed << setprecision(2) << total << '\n';
 
-    orders orderManager;
-    int orderNumber = orderManager.generateID();
+    int orderNumber = OrderManager::generateID();
     string orderID = "O-" + format("{:03}", orderNumber);
     filesystem::create_directories("orders");
 
-    ofstream record(orders::orderFilePath(orderNumber));
+    ofstream record(OrderManager::orderFilePath(orderNumber));
     record << "Customer Name: " << activeCustomer.get("name") << '\n'
            << "Delivery Address: " << activeCustomer.get("brgy") << ", "
            << activeCustomer.get("city") << '\n'
