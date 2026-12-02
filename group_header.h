@@ -31,7 +31,7 @@ string Valid(string message) {
     string input;
 
     while (true){
-        cout << message << endl;
+        cout << message << " ";
         getline(cin, input);
 
         for (int i = 0; i < input.length(); i++){
@@ -50,7 +50,7 @@ int Range(string message, int min, int max) {
     int number;
 
     while (true) {
-        cout << message << endl;
+        cout << message << " ";
         getline(cin, input);
         stringstream ss(input);
 
@@ -68,7 +68,7 @@ string Price(string message) {
     string input;
 
     while (true){
-        cout << message << endl;
+        cout << message << " ";
         getline(cin, input);
 
         int point = 0;
@@ -103,7 +103,7 @@ string Price(string message) {
             return priceFormat.str();
         }
 
-        cout << "Invalid price. Please try again." << endl;
+        cout << "Invalid input. Please enter a valid price (e.g., 110.00)." << endl;
     }
 }
 
@@ -142,11 +142,27 @@ string CheckCode(string code) {
 
     for (int i = 2; i < 5; i++) {
         if (code[i] < '0' || code[i] > '9')
-        return "";
+            return "";
     }
 
     return code;
 }
+
+string CheckBranchCode(string code) {
+    if (!code.empty() && code[0] == 'b')
+        code[0] = 'B';
+
+    if (code.length() != 5 || code[0] != 'B' || code[1] != '-')
+        return "";
+
+    for (int i = 2; i < 5; i++) {
+        if (code[i] < '0' || code[i] > '9')
+            return "";
+    }
+
+    return code;
+}
+
 
 // Loads the menu item list file into list
 int LoadMenuList(string list[][4]){
@@ -224,15 +240,18 @@ void SortList(string list[][4], int count) {
 void errorMessage() { cout << "Too many attempts, Force-terminating System...\n"; }
 void divider() { cout << "\n------------------------------------------------------------------------------------------------------\n"; }
 
-int intValidation(int max,int min) {
+int intValidation(int max, int min) {
     int n;
-    while (!(cin >> n) || n > max || n < min) {
+    while (true) {
+        if (cin >> n && n >= min && n <= max) {
+            return n;
+        }
+
         cin.clear();
-        cin.ignore(1000, '\n');
-        cout << "Please only input "<< min << " - " << max << ": ";
-        cin >> n;
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        cout << "Invalid input. Please enter a number (" << min
+             << "-" << max << "): ";
     }
-    return n;
 }
 //receives the double and the highest number, returns double if valid, returns -1.0 for easier looping
 double doubleValidation(double n, double range) {
@@ -241,7 +260,7 @@ double doubleValidation(double n, double range) {
     } else {
         cin.clear();
         cin.ignore(1000, '\n');
-        cout << "Please only input a value between 0 up to " << range << endl;
+        cout << "Invalid input. Please enter a value greater than 0 and no more than " << range << "." << endl;
         return -1.0;
     }
 }
@@ -251,7 +270,7 @@ char ynValidation(string question) {
     do {
         cout << question;
         cin >> yn;
-        yn = tolower(yn);
+        yn = static_cast<char>(tolower(static_cast<unsigned char>(yn)));
 
         if (yn != 'y' && yn != 'n') {
             cout << "Invalid input. Please enter 'y' or 'n'.\n";
@@ -276,63 +295,39 @@ string nameValidation(string question) {
         }
 
         if (!valid) {
-            cout << "Error: Name cannot contain numbers. Try again.\n";
+            cout << "Invalid input. Please enter a name without numbers.\n";
         }
     }
     return name;
 }
 //receives the prompt, asks for input, check if the input starts with +63 and if its exactly 13 digits, if not, invalidate, if yes, returns the number
 string phoneValidation(string question) {
-    string phone;
-    string error;   // empty = phone number is valid
-    do {
-        cout << question;
-        cin >> phone;
+    string digits;
+    while (true) {
+        cout << question << "+639";
+        cin >> digits;
 
-        error.clear();
-        if (phone.length() != 13) {
-            error = "Error: Phone number must be exactly 13 characters.\n";
-        } else if (phone.substr(0, 3) != "+63") {
-            error = "Error: Phone number must start with +63.\n";
-        } else {
-            for (size_t i = 3; i < phone.length(); i++) {
-                if (!isdigit(phone[i])) {
-                    error = "Error: Phone number must contain only digits after +63.\n";
-                    break;
-                }
-            }
-        }
+        bool valid = digits.length() == 9;
+        for (char c : digits)
+            valid = valid && isdigit(static_cast<unsigned char>(c));
 
-        if (!error.empty()) cout << error;
-    } while (!error.empty());
-    return phone;
+        if (valid) return "+639" + digits;
+        cout << "Invalid input. Please enter the 9 digits after +639.\n";
+    }
 }
 //number selection menu for mode of payment, runs independent input validation
 string mopchoice(string question) {
-    int choice;
-    string mop;     // stays empty until a valid choice is made
-    do {
-        cout << question;
-        cin >> choice;
-        switch (choice) {
-        case 1:
-            mop = "Cash on Delivery";
-            break;
-        case 2:
-            mop = "Credit Card";
-            break;
-        case 3:
-            mop = "Gcash";
-            break;
-        default:
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Please only input 1 - 3, Try again.\n";
-            break;
-        }
-    } while (mop.empty());
-    return mop;
+    cout << question;
+    int choice = intValidation(3, 1);
+
+    switch (choice) {
+        case 1: return "Cash on Delivery";
+        case 2: return "Credit Card";
+        case 3: return "GCash";
+    }
+    return "";
 }
+
 string branchChoice() {
     ifstream list("branch_list.txt");
     vector<pair<string, string>> branches;
@@ -352,123 +347,41 @@ string branchChoice() {
         return "";
     }
 
-    cout << "Please input the number of your Branch:\n";
+    cout << "Available Branches:\n";
     for (size_t i = 0; i < branches.size(); i++)
         cout << " " << i + 1 << ". " << branches[i].second << " (" << branches[i].first << ")\n";
 
+    cout << "Enter your choice (1-" << branches.size() << "): ";
     int choice = intValidation((int)branches.size(), 1);
     return branches[choice - 1].second + " [" + branches[choice - 1].first + "]";
 }
 
-void displayAllOrders() {
-    cout << "\nAll Orders:\n";
-    ifstream file("orderlist.txt");
-    string line;
-    while (getline(file, line)) cout << line << '\n';
-}
+string orderFilePath(int num);
 
-void displayTotalPayments() {
-    ifstream file("orderlist.txt");
-    double total = 0;
-    int count = 0;
-    string line;
-    while (getline(file, line)) {
-        size_t pos = line.find("PHP");
-        if (pos != string::npos) {
-            total += stod(line.substr(pos + 3));
-            count++;
-        }
-    }
-    cout << "\nOrders on record: " << count
-         << "\nTotal Payments Received: PHP " << fixed << setprecision(2) << total << endl;
-}
+struct OrderReportData {
+    string id;
+    string customerName;
+    string branch;
+    double total = 0.0;
+    vector<pair<string, pair<int, double>>> items;
+};
 
-int askOrderNumber(const string& question) {
-    cout << question;
-    int num;
-    if (!(cin >> num) || num < 1) {
-        cin.clear();
-        cin.ignore(numeric_limits<streamsize>::max(), '\n');
-        cout << "Please input a valid order number.\n";
-        return -1;
-    }
-    return num;
-}
-
-string orderFilePath(int num) {
-    return "orders/O-" + format("{:03}", num) + ".txt";
-}
-
-void displayOneOrder() {
-    int num = askOrderNumber("\nInput the order number to display: ");
-    if (num == -1) return;
-    ifstream file(orderFilePath(num));
-    if (!file) {
-        cout << "Order O-" << format("{:03}", num) << " was not found.\n";
-        return;
-    }
-    string line;
-    cout << "\nOrder O-" << format("{:03}", num) << ":\n";
-    while (getline(file, line)) cout << line << '\n';
-}
-
-void deleteOrder() {
-    int num = askOrderNumber("\nInput the order number to delete: ");
-    if (num == -1) return;
-
-    string id = "O-" + format("{:03}", num);
-    string path = orderFilePath(num);
-    if (!filesystem::exists(path)) {
-        cout << "Order " << id << " does not exist.\n";
-        return;
-    }
-
-    if (ynValidation("Delete order " + id + "? (y/n): ") != 'y') {
-        cout << "Deletion cancelled.\n";
-        return;
-    }
-
-    filesystem::remove(path);
-    vector<string> keep;
-    ifstream in("orderlist.txt");
-    string line;
-    while (getline(in, line))
-        if (line.rfind(id + " ", 0) != 0) keep.push_back(line);
-
-    ofstream out("orderlist.txt");
-    for (const string& entry : keep) out << entry << '\n';
-    cout << "Order " << id << " has been deleted.\n";
-}
-
-void displayRemainingStocks() {
-    string list[MAX_ITEMS][4];
-    int count = LoadMenuList(list);
-    cout << "\nRemaining Stocks\n";
-    for (int i = 0; i < count; i++)
-        cout << list[i][0] << " " << list[i][1] << " - " << list[i][2] << " left"
-             << (stoi(list[i][2]) == 0 ? " (SOLD OUT)" : "") << '\n';
-}
-
-void orderMenu() {
-    int choice;
-    do {
-        cout << "\nOrder Menu:\n"
-             << "1. DISPLAY ALL ORDERS\n"
-             << "2. DISPLAY ONE ORDER\n"
-             << "3. DELETE ORDER\n"
-             << "4. DISPLAY TOTAL PAYMENTS RECEIVED\n"
-             << "5. DISPLAY REMAINING STOCKS\n"
-             << "0. Back\n:";
-        choice = intValidation(5, 0);
-        switch (choice) {
-            case 1: displayAllOrders(); break;
-            case 2: displayOneOrder(); break;
-            case 3: deleteOrder(); break;
-            case 4: displayTotalPayments(); break;
-            case 5: displayRemainingStocks(); break;
-        }
-    } while (choice != 0);
-}
+class orders {
+public:
+    int generateID() const;
+    static string orderFilePath(int num);
+    static void displayAllOrders();
+    static vector<OrderReportData> loadOrderReportData();
+    static void displayOrdersByBranch();
+    static void displayOrdersByMenuItem();
+    static void displayOrderTotalsByBranchAndItem();
+    static void displayTotalPayments();
+    static int askOrderNumber(const string& question);
+    static void displayOneOrder();
+    static void deleteOrder();
+    static void displayRemainingStocks();
+    static void orderMenu();
+};
 
 class User {
 protected:
@@ -487,7 +400,7 @@ public:
             authFile.close();
         }
         while (code.empty()) {
-            cout << "New terminal, create new passcode: ";
+            cout << "New terminal. Create a new passcode: ";
             getline(cin, code);
             ofstream out("auth.txt");
             out << code;
@@ -497,18 +410,18 @@ public:
 
     void login() {
         while (status.empty()) {
-            cout << "==============================\n WELCOME TO 24 CHICKEN\n==============================\n";
-            cout << "You are a:\n 1. Manager\n 2. Customer\n 3. Exit\n: ";
-            choice = intValidation(3, 1);
+            cout << "==============================\n Welcome to 24 Chicken\n==============================\n";
+            cout << "You are a:\n 1. Manager\n 2. Customer\n 0. Exit\n\nEnter your choice (0-2): ";
+            choice = intValidation(2, 0);
 
             if (choice == 1) {
-                cout << "Please input passcode: ";
+                cout << "Enter passcode: ";
                 cin.ignore();
                 getline(cin, attempt);
                 passcodeAttempts++;
 
                 while (attempt != code && passcodeAttempts < 6 && !wentBack) {
-                    cout << "Wrong passcode, try again, type 'back' to go to user selection: ";
+                    cout << "Incorrect passcode. Try again, or type 'back' to return to user selection: ";
                     cin.ignore();
                     getline(cin, attempt);
                     passcodeAttempts++;
@@ -520,15 +433,15 @@ public:
                 } else if (attempt != code) {
                     status = "failed";
                 } else {
-                    cout << "Login Successful as Manager" << endl;
+                    cout << "Login successful as Manager." << endl;
                     status = "manager";
                 }
             } else if (choice == 2) {
-                cout << "Login Successful as Customer" << endl;
+                cout << "Login successful as Customer." << endl;
                 status = "customer";
             }
-            else if (choice == 3) {
-                cout << "System shutting off..." << endl;
+            else if (choice == 0) {
+                cout << "System shutting down..." << endl;
                 status = "exit";
             }
         }
@@ -541,8 +454,7 @@ public:
 
 class manager: public User {
 public:
-
-private:
+    static void menu();
 };
 
 class Branch {
@@ -591,7 +503,7 @@ public:
             if (branchType == "standalone") {
                 file << "Parking type: " << parkingType << endl;
             }
-            file << "+63-" << contactNumber << endl;
+            file << "+639" << contactNumber << endl;
             file << "Branch Code # " << code;
         }
         file.close();
@@ -706,123 +618,120 @@ public:
     void addBranch() {
         ensureListFile();
 
-        string name, address;
-        int capacity = 0, employees = 0;
-        long long contact = 0;
-        string type, parking;
+        char again;
+        do {
+            string name, address;
+            int capacity = 0, employees = 0;
+            long long contact = 0;
+            string type, parking;
 
-        cout << "Name: ";
-        getline(cin, name);
-        if (nameExists(name)) {
-            cout << "Error. Branch already exist." << endl;
-            return;
-        }
-
-        cout << "Address: ";
-        getline(cin, address);
-
-        cout << "Capacity: ";
-        cin >> capacity;
-        while (capacity < 1 || cin.fail()) {
-            cout << "Error. Enter a valid number: ";
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cin >> capacity;
-        }
-
-        cout << "Number of Employees: ";
-        cin >> employees;
-        while (employees < 1 || cin.fail()) {
-            cout << "Error. Enter a valid number: ";
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cin >> employees;
-        }
-
-        cout << "Type of Branch " << endl
-             << "    1. mall" << endl
-             << "    2. standalone" << endl
-             << "Branch Type: ";
-        int selectType = 0;
-        cin >> selectType;
-        while (selectType != 1 && selectType != 2) {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Error. Input a valid branch type: ";
-            cin >> selectType;
-        }
-        type = (selectType == 1) ? "mall" : "standalone";
-
-        if (selectType == 2) {   // parking only for standalone
-            cout << "Type of Parking " << endl
-                 << "    1. branch" << endl
-                 << "    2. outside" << endl
-                 << "Parking Type: ";
-            int selectParking = 0;
-            cin >> selectParking;
-            while (selectParking != 1 && selectParking != 2) {
-                cin.clear();
-                cin.ignore(1000, '\n');
-                cout << "Error. Input a valid parking type: ";
-                cin >> selectParking;
+            cout << "Branch name: ";
+            getline(cin, name);
+            if (nameExists(name)) {
+                cout << "Invalid input. This branch already exists." << endl;
+                return;
             }
-            parking = (selectParking == 1) ? "branch" : "outside";
-        }
 
-        cout << "Contact Number: +63-";
-        cin >> contact;
-        while (contact > 9999999999LL || contact < 1000000000LL || cin.fail()) {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Invalid phone number. Try again: ";
+            cout << "Branch address: ";
+            getline(cin, address);
+
+            cout << "Branch capacity: ";
+            capacity = intValidation(numeric_limits<int>::max(), 1);
+
+            cout << "Number of employees: ";
+            employees = intValidation(numeric_limits<int>::max(), 1);
+
+            cout << "Branch Type:" << endl
+                 << "    1. Mall" << endl
+                 << "    2. Standalone" << endl
+                 << "Enter your choice (1-2): ";
+            int selectType = intValidation(2, 1);
+            type = (selectType == 1) ? "mall" : "standalone";
+
+            if (selectType == 2) {   // parking only for standalone
+                cout << "Parking Type:" << endl
+                     << "    1. Branch" << endl
+                     << "    2. Outside" << endl
+                     << "Enter your choice (1-2): ";
+                int selectParking = intValidation(2, 1);
+                parking = (selectParking == 1) ? "branch" : "outside";
+            }
+
+            cout << "Contact number (+639XXXXXXXXX): +639";
             cin >> contact;
-        }
+            while (contact > 999999999LL || contact < 100000000LL || cin.fail()) {
+                cin.clear();
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                cout << "Invalid input. Please enter the 9 digits after +639: +639";
+                cin >> contact;
+            }
 
-        string code = generateID();
-        if (code == "") {
-            cout << "Branch code limit reached." << endl;
-            exit(0);
-        }
-        cout << "Your branch code is: " << code << endl;
+            string code = generateID();
+            if (code == "") {
+                cout << "Branch code limit reached." << endl;
+                exit(0);
+            }
+            cout << "Your branch code is: " << code << endl;
 
-        // Build the Branch object and let it save itself
-        Branch b;
-        b.setCode(code);
-        b.setName(name);
-        b.setAddress(address);
-        b.setCapacity(capacity);
-        b.setEmployees(employees);
-        b.setBranchType(type);
-        b.setParkingType(parking);
-        b.setContactNumber(contact);
-        b.saveToFile();
+            // Build the Branch object and let it save itself
+            Branch b;
+            b.setCode(code);
+            b.setName(name);
+            b.setAddress(address);
+            b.setCapacity(capacity);
+            b.setEmployees(employees);
+            b.setBranchType(type);
+            b.setParkingType(parking);
+            b.setContactNumber(contact);
+            b.saveToFile();
 
-        // Append to branch_list.txt
-        fstream list("branch_list.txt", ios::app);
-        if (list.is_open()) list << b.toListLine() << endl;
-        list.close();
+            // Append to branch_list.txt
+            fstream list("branch_list.txt", ios::app);
+            if (list.is_open()) list << b.toListLine() << endl;
+            list.close();
+
+        again = ynValidation("Add another branch? (y/n): ");
+        cin.ignore(numeric_limits<streamsize>::max(), '\n');
+        } while (again == 'y');
     }
 
     /* Show all branches, or one branch by code */
     void showBranches() {
-        int option = 0;
-        cout << "1. Show all branches" << endl
-             << "2. Show one branch" << endl
-             << "Action: ";
-        cin >> option;
-        while (option != 1 && option != 2) {
-            cin.clear();
-            cin.ignore(1000, '\n');
-            cout << "Error. Input input please try again: ";
-            cin >> option;
-        }
+        cout << "1. Show All Branches" << endl
+             << "2. Show One Branch" << endl
+             << "Enter your choice (1-2): ";
+        int option = intValidation(2, 1);
 
         if (option == 1) {
-            cout << endl;
-            ifstream list("branch_list.txt");
-            string line;
-            while (getline(list, line)) cout << line << endl;
-            list.close();
+            cout << "1. List Format" << endl
+                 << "2. Alphabetically" << endl
+                 << "Enter your choice (1-2): ";
+            int displayOrder = intValidation(2, 1);
+
+            vector<pair<string, string>> branchEntries;
+            ifstream branchList("branch_list.txt");
+            string entry;
+            while (getline(branchList, entry)) {
+                if (entry.empty()) continue;
+                stringstream row(entry);
+                string code, branchName;
+                row >> code;
+                getline(row >> ws, branchName);
+                if (!branchName.empty())
+                    branchEntries.push_back({code, branchName});
+            }
+            branchList.close();
+
+            if (displayOrder == 2) {
+                sort(branchEntries.begin(), branchEntries.end(),
+                     [](const auto& a, const auto& b) {
+                         return ToLower(a.second) < ToLower(b.second);
+                     });
+            }
+
+            cout << endl << "All Branches:" << endl;
+            for (const auto& branch : branchEntries)
+                cout << branch.first << " " << branch.second << endl;
         } else {
             cout << endl;
             ifstream list("branch_list.txt");
@@ -831,12 +740,13 @@ public:
             list.close();
 
             string code;
-            cout << "Enter branch code: ";
+            cout << "Enter branch code (e.g., B-001): ";
             cin.ignore();
             getline(cin, code);
+            code = CheckBranchCode(code);
             cout << endl;
 
-            if (idExists(code)) {
+            if (!code.empty() && idExists(code)) {
                 ifstream file("branches/" + code + ".txt");
                 while (getline(file, line)) cout << line << endl;
                 file.close();
@@ -850,31 +760,21 @@ public:
        in branch_list.txt, keeping the code reserved. */
     void deleteBranch() {
         string line, code;
-        char decision;
-
         ifstream list("branch_list.txt");
         while (getline(list, line)) cout << line << endl;
         list.close();
 
-        cout << "Enter branch code that you want to delete: ";
-        cin.ignore();
-        getline(cin, code);
+        cout << "Enter branch code to delete (e.g., B-001): ";
+        getline(cin >> ws, code);
+        code = CheckBranchCode(code);
 
-        if (!idExists(code)) {
-            cout << "Branch code doesn't exist. " << endl;
+        if (code.empty() || !idExists(code)) {
+            cout << "Invalid input. Please enter an existing branch code (B-001 format)." << endl;
             return;
         }
 
-        cout << "This file exists. Are you sure you want to delete this branch? y/n: ";
-        cin >> decision;
-        while (decision != 'y' && decision != 'n') {
-            cin.ignore(1000, '\n');
-            cout << "Error. Please try again: ";
-            cin >> decision;
-        }
-
-        if (decision == 'n') {
-            cout << "You will be returned to the main menu." << endl;
+        if (ynValidation("Are you sure you want to delete this branch? (y/n): ") == 'n') {
+            cout << "Returning to the main menu." << endl;
             return;
         }
 
@@ -922,21 +822,7 @@ private:
     string name, city, brgy, phone, mop, branch;
 };
 
-class orders {
-public:
-    int generateID() const {
-        string line;
-        int latestID = 1;
-        ifstream file("orderlist.txt");
-        while (getline(file, line)) {
-            if (line.rfind("O-", 0) == 0) {
-                size_t end = line.find(' ');
-                latestID = max(latestID, stoi(line.substr(2, end - 2)) + 1);
-            }
-        }
-        return latestID;
-    }
-};
+
 
 class menuitem {
 private:
@@ -1103,44 +989,44 @@ public:
         SaveMenuList(list, count);
     }
     static void addmenu() {
-        int again;
+        char again;
 
         do {
             int nextNum = ReadLastItemNumber() + 1;
 
             if (nextNum > 999) {
-                cout << "No more items can be added. MAX NO. OF ITEMS REACHED" << endl;
+                cout << "No more items can be added. Maximum number of items reached." << endl;
                 return;
             }
 
             menuitem item;
 
-            item.setName(Valid("Enter ITEM NAME:"));
-            item.setDescription(Valid("Enter ITEM DESCRIPTION:"));
+            item.setName(Valid("Enter item name:"));
+            item.setDescription(Valid("Enter item description:"));
 
-            cout << "ITEM TYPE:" << endl;
+            cout << "Item Type:" << endl;
 
             for (int i = 0; i < 4; i++){
-                cout << i + 1 << " - " << itemTypes[i] << endl;
+                cout << i + 1 << ". " << itemTypes[i] << endl;
             }
 
-            int typeChoice = Range("Enter ITEM TYPE (1-4):", 1, 4);
+            int typeChoice = Range("Enter item type (1-4):", 1, 4);
             item.setType(itemTypes[typeChoice - 1]);
 
             if (item.getType() == "Chicken"){
 
-                cout << "ITEM QUANTITY (pieces):" << endl;
+                cout << "Item Quantity (pieces):" << endl;
 
                 for (int i = 0; i < 4; i++) {
-                    cout << i + 1 << " - " << chickenQty[i] << "-piece" << endl;
+                    cout << i + 1 << ". " << chickenQty[i] << "-piece" << endl;
                 }
 
-                int qtyChoice = Range("Enter ITEM QUANTITY (1-4):", 1, 4);
+                int qtyChoice = Range("Enter item quantity (1-4):", 1, 4);
                 item.setQuantity(chickenQty[qtyChoice - 1]);
             }
 
-            item.setStock(Range("Enter ITEM STOCK AMOUNT (0-99999):", 0, 99999));
-            item.setPrice(stod(Price("Enter ITEM PRICE (e.g. 110.00):")));
+            item.setStock(Range("Enter item stock amount (0-99999):", 0, 99999));
+            item.setPrice(stod(Price("Enter item price (e.g., 110.00):")));
             item.setId(MakeItemCode(nextNum));
 
             item.saveItemFile();
@@ -1155,9 +1041,10 @@ public:
             cout << "Item saved." << endl;
             cout << "Item code: " << item.id << endl;
 
-            again = Range("Add another item? (1 = Yes, 2 = No):", 1, 2);
+            again = ynValidation("Add another item? (y/n): ");
+            cin.ignore(numeric_limits<streamsize>::max(), '\n');
 
-        } while (again == 1);
+        } while (again == 'y');
     }
 
     static void showall() {
@@ -1169,16 +1056,16 @@ public:
             return;
         }
 
-        cout << "Display the list:" << endl;
-        cout << "1 - By menu item list format" << endl;
-        cout << "2 - Alphabetically" << endl;
+        cout << "Display the List:" << endl;
+        cout << "1. By Menu Item List Format" << endl;
+        cout << "2. Alphabetically" << endl;
 
         int order = Range("Enter your choice (1-2):", 1, 2);
 
         if (order == 2)
             SortList(list, count);
 
-        cout << endl << "[24CHICKN MENU ITEMS]" << endl;
+        cout << endl << "[24Chickn Menu Items]" << endl;
 
         for (int i = 0; i < count; i++) {
             cout << list[i][0] << " "
@@ -1193,29 +1080,25 @@ public:
         int count = LoadMenuList(list);
 
         if (count == 0) {
-            cout << "There are no menu items to delete [INVALID]." << endl;
+            cout << "There are no menu items to delete." << endl;
             return;
         }
+
+        cout << "Menu Items:" << endl;
+        for (int i = 0; i < count; i++)
+            cout << list[i][0] << " " << list[i][1] << endl;
 
         string itemCode;
-        cout << "Enter the ITEM CODE you want to delete (See 1.2 for the list of menu items)," << endl;
-        cout << "Enter 0 to cancel:" << endl;
-        getline(cin, itemCode);
-
-        if (itemCode == "0") {
-            cout << "Delete cancelled." << endl;
-            return;
-        }
+        cout << "Enter item code to delete (e.g., M-001): ";
+        getline(cin >> ws, itemCode);
 
         itemCode = CheckCode(itemCode);
-
-        if (itemCode == "") {
-            cout << "Invalid item code. The format is M-XXX (M-001)." << endl;
+        if (itemCode.empty()) {
+            cout << "Invalid input. Please enter an item code in M-001 format." << endl;
             return;
         }
 
         int found = -1;
-
         for (int i = 0; i < count; i++) {
             if (list[i][0] == itemCode) {
                 found = i;
@@ -1228,11 +1111,8 @@ public:
             return;
         }
 
-        cout << "Deleting " << list[found][0] << " " << list[found][1] << endl;
-        int confirm = Range("Please confirm? (1 = Yes, 2 = No):", 1, 2);
-
-        if (confirm == 2) {
-            cout << "Delete not pushed through." << endl;
+        if (ynValidation("Are you sure you want to delete this menu item? (y/n): ") == 'n') {
+            cout << "Returning to the main menu." << endl;
             return;
         }
 
@@ -1248,17 +1128,455 @@ public:
 
         count--;
         SaveMenuList(list, count);
-
-        cout << "This item has now been removed from the list." << endl;
+        cout << "Menu item has been deleted." << endl;
     }
 };
 
-void DisplayItems() {
-    cout << "1 - Show all menu items" << endl;
-    cout << "2 - Show one menu item" << endl;
-    cout << "3 - Back" << endl;
 
-    int choice = Range("Enter your choice (1-3):", 1, 3);
+void orders::displayAllOrders() {
+    struct OrderEntry {
+        string id;
+        string customerName;
+        string cost;
+    };
+
+    vector<OrderEntry> orders;
+    ifstream indexFile("orderlist.txt");
+    string indexLine;
+
+    while (getline(indexFile, indexLine)) {
+        if (indexLine.rfind("O-", 0) != 0) continue;
+
+        size_t separator = indexLine.find(' ');
+        if (separator == string::npos) continue;
+
+        string id = indexLine.substr(0, separator);
+        string cost = indexLine.substr(separator + 1);
+        string customerName;
+
+        ifstream orderFile(orderFilePath(stoi(id.substr(2))));
+        string orderLine;
+        while (getline(orderFile, orderLine)) {
+            const string prefix = "Customer Name: ";
+            if (orderLine.rfind(prefix, 0) == 0) {
+                customerName = orderLine.substr(prefix.length());
+                break;
+            }
+        }
+
+        orders.push_back({id, customerName, cost});
+    }
+
+    if (orders.empty()) {
+        cout << "There are no orders to display." << endl;
+        return;
+    }
+
+    cout << "Display the Orders:" << endl
+         << "1. List Format" << endl
+         << "2. Alphabetically" << endl
+         << "Enter your choice (1-2): ";
+    int displayOrder = intValidation(2, 1);
+
+    if (displayOrder == 2) {
+        sort(orders.begin(), orders.end(),
+             [](const OrderEntry& a, const OrderEntry& b) {
+                 return ToLower(a.customerName) < ToLower(b.customerName);
+             });
+    }
+
+    cout << endl << "All Orders:" << endl;
+    for (const auto& order : orders)
+        cout << order.id << " " << order.customerName << " " << order.cost << endl;
+}
+
+vector<OrderReportData> orders::loadOrderReportData() {
+    vector<OrderReportData> records;
+    ifstream indexFile("orderlist.txt");
+    string indexLine;
+
+    while (getline(indexFile, indexLine)) {
+        if (indexLine.rfind("O-", 0) != 0) continue;
+        size_t separator = indexLine.find(' ');
+        if (separator == string::npos) continue;
+
+        OrderReportData order;
+        order.id = indexLine.substr(0, separator);
+        try {
+            order.total = stod(indexLine.substr(separator + 1));
+        } catch (...) {
+            order.total = 0.0;
+        }
+
+        ifstream file(orderFilePath(stoi(order.id.substr(2))));
+        string line;
+        while (getline(file, line)) {
+            const string customerPrefix = "Customer Name: ";
+            const string branchPrefix = "Branch: ";
+            const string totalPrefix = "Total Payment: PHP ";
+
+            if (line.rfind(customerPrefix, 0) == 0) {
+                order.customerName = line.substr(customerPrefix.length());
+            } else if (line.rfind(branchPrefix, 0) == 0) {
+                order.branch = line.substr(branchPrefix.length());
+            } else if (line.rfind(totalPrefix, 0) == 0) {
+                try { order.total = stod(line.substr(totalPrefix.length())); } catch (...) {}
+            } else {
+                size_t dot = line.find(". ");
+                size_t quantityMarker = line.find(" x", dot == string::npos ? 0 : dot + 2);
+                size_t priceMarker = line.find(" - PHP", quantityMarker == string::npos ? 0 : quantityMarker + 2);
+                if (dot == string::npos || quantityMarker == string::npos || priceMarker == string::npos)
+                    continue;
+
+                string itemName = line.substr(dot + 2, quantityMarker - dot - 2);
+                try {
+                    int quantity = stoi(line.substr(quantityMarker + 2, priceMarker - quantityMarker - 2));
+                    double subtotal = stod(line.substr(priceMarker + 6));
+                    order.items.push_back({itemName, {quantity, subtotal}});
+                } catch (...) {}
+            }
+        }
+        records.push_back(order);
+    }
+    return records;
+}
+
+void orders::displayOrdersByBranch() {
+    vector<OrderReportData> orders = loadOrderReportData();
+    vector<string> branches;
+    for (const auto& order : orders) {
+        if (!order.branch.empty() &&
+            find(branches.begin(), branches.end(), order.branch) == branches.end())
+            branches.push_back(order.branch);
+    }
+
+    if (branches.empty()) {
+        cout << "There are no branch-associated orders to display." << endl;
+        return;
+    }
+
+    cout << "Branches with orders:" << endl;
+    for (size_t i = 0; i < branches.size(); i++)
+        cout << i + 1 << ". " << branches[i] << endl;
+    cout << "Enter your choice (1-" << branches.size() << "): ";
+    int choice = intValidation(static_cast<int>(branches.size()), 1);
+    const string selectedBranch = branches[choice - 1];
+
+    cout << "\nOrders for " << selectedBranch << ":" << endl;
+    bool found = false;
+    for (const auto& order : orders) {
+        if (order.branch == selectedBranch) {
+            cout << order.id << " " << order.customerName << " PHP "
+                 << fixed << setprecision(2) << order.total << endl;
+            found = true;
+        }
+    }
+    if (!found) cout << "No orders found for this branch." << endl;
+}
+
+void orders::displayOrdersByMenuItem() {
+    vector<OrderReportData> orders = loadOrderReportData();
+    string menuList[MAX_ITEMS][4];
+    int menuCount = LoadMenuList(menuList);
+
+    if (menuCount == 0) {
+        cout << "There are no menu items available." << endl;
+        return;
+    }
+
+    cout << "Menu Items:" << endl;
+    for (int i = 0; i < menuCount; i++)
+        cout << i + 1 << ". " << menuList[i][1] << " (" << menuList[i][0] << ")" << endl;
+
+    cout << "Enter your choice (1-" << menuCount << "): ";
+    int choice = intValidation(menuCount, 1);
+    const string selectedItem = menuList[choice - 1][1];
+
+    cout << "\nOrders containing " << selectedItem << ":" << endl;
+    bool found = false;
+    for (const auto& order : orders) {
+        for (const auto& item : order.items) {
+            if (item.first == selectedItem) {
+                cout << order.id << " " << order.customerName
+                     << " - " << item.second.first << " ordered - PHP "
+                     << fixed << setprecision(2) << item.second.second << endl;
+                found = true;
+                break;
+            }
+        }
+    }
+    if (!found) cout << "No orders contain this menu item." << endl;
+}
+
+void orders::displayOrderTotalsByBranchAndItem() {
+    vector<OrderReportData> orders = loadOrderReportData();
+
+    struct BranchTotal { string name; int count = 0; double sales = 0.0; };
+    struct ItemTotal { string name; int quantity = 0; int orderCount = 0; double sales = 0.0; };
+    vector<BranchTotal> branchTotals;
+    vector<ItemTotal> itemTotals;
+
+    for (const auto& order : orders) {
+        auto branch = find_if(branchTotals.begin(), branchTotals.end(),
+            [&](const BranchTotal& entry) { return entry.name == order.branch; });
+        if (branch == branchTotals.end()) {
+            branchTotals.push_back({order.branch, 1, order.total});
+        } else {
+            branch->count++;
+            branch->sales += order.total;
+        }
+
+        for (const auto& item : order.items) {
+            auto entry = find_if(itemTotals.begin(), itemTotals.end(),
+                [&](const ItemTotal& value) { return value.name == item.first; });
+            if (entry == itemTotals.end()) {
+                itemTotals.push_back({item.first, item.second.first, 1, item.second.second});
+            } else {
+                entry->quantity += item.second.first;
+                entry->orderCount++;
+                entry->sales += item.second.second;
+            }
+        }
+    }
+
+    cout << "\nTotal Orders and Sales per Branch:" << endl;
+    if (branchTotals.empty()) cout << "No branch sales data available." << endl;
+    for (const auto& entry : branchTotals)
+        cout << entry.name << " | Orders: " << entry.count
+             << " | Total: PHP " << fixed << setprecision(2) << entry.sales << endl;
+
+    cout << "\nTotal Orders and Sales per Menu Item:" << endl;
+    if (itemTotals.empty()) cout << "No menu item sales data available." << endl;
+    for (const auto& entry : itemTotals)
+        cout << entry.name << " | Orders containing item: " << entry.orderCount
+             << " | Quantity sold: " << entry.quantity
+             << " | Total: PHP " << fixed << setprecision(2) << entry.sales << endl;
+}
+
+void orders::displayTotalPayments() {
+    ifstream file("orderlist.txt");
+    double total = 0;
+    int count = 0;
+    string line;
+    while (getline(file, line)) {
+        size_t pos = line.find("PHP");
+        if (pos != string::npos) {
+            total += stod(line.substr(pos + 3));
+            count++;
+        }
+    }
+    cout << "\nOrders on record: " << count
+         << "\nTotal Payments Received: PHP " << fixed << setprecision(2) << total << endl;
+}
+
+int orders::askOrderNumber(const string& question) {
+    string orderID;
+    while (true) {
+        cout << question;
+        getline(cin >> ws, orderID);
+
+        if (!orderID.empty() && orderID[0] == 'o')
+            orderID[0] = 'O';
+
+        bool valid = orderID.length() == 5 &&
+                     orderID[0] == 'O' && orderID[1] == '-';
+        for (int i = 2; valid && i < 5; i++)
+            valid = orderID[i] >= '0' && orderID[i] <= '9';
+
+        if (valid && stoi(orderID.substr(2)) > 0)
+            return stoi(orderID.substr(2));
+
+        cout << "Invalid input. Please enter an order ID in O-001 format.\n";
+    }
+}
+
+
+int orders::generateID() const {
+    string line;
+    int latestID = 1;
+    ifstream file("orderlist.txt");
+    while (getline(file, line)) {
+        if (line.rfind("O-", 0) == 0) {
+            size_t end = line.find(' ');
+            latestID = max(latestID, stoi(line.substr(2, end - 2)) + 1);
+        }
+    }
+    return latestID;
+}
+
+string orders::orderFilePath(int num) {
+    return "orders/O-" + format("{:03}", num) + ".txt";
+}
+
+void orders::displayOneOrder() {
+    int num = askOrderNumber("Enter order ID to display (e.g., O-001): ");
+    if (num == -1) return;
+    ifstream file(orderFilePath(num));
+    if (!file) {
+        cout << "Order O-" << format("{:03}", num) << " was not found.\n";
+        return;
+    }
+    string line;
+    cout << "\nOrder O-" << format("{:03}", num) << ":\n";
+    while (getline(file, line)) cout << line << '\n';
+}
+
+void orders::deleteOrder() {
+    ifstream list("orderlist.txt");
+    string line;
+    bool hasOrders = false;
+    while (getline(list, line)) {
+        if (line.rfind("O-", 0) == 0) {
+            cout << line << endl;
+            hasOrders = true;
+        }
+    }
+    list.close();
+
+    if (!hasOrders) {
+        cout << "There are no orders to delete." << endl;
+        return;
+    }
+
+    string orderID;
+    cout << "Enter order ID to delete (e.g., O-001): ";
+    getline(cin >> ws, orderID);
+    if (!orderID.empty() && orderID[0] == 'o') orderID[0] = 'O';
+
+    bool valid = orderID.length() == 5 && orderID[0] == 'O' && orderID[1] == '-';
+    for (int i = 2; valid && i < 5; i++)
+        valid = orderID[i] >= '0' && orderID[i] <= '9';
+
+    if (!valid || stoi(orderID.substr(2)) == 0) {
+        cout << "Invalid input. Please enter an order ID in O-001 format." << endl;
+        return;
+    }
+
+    int num = stoi(orderID.substr(2));
+    string path = orderFilePath(num);
+    if (!filesystem::exists(path)) {
+        cout << "Order ID not found." << endl;
+        return;
+    }
+
+    if (ynValidation("Are you sure you want to delete this order? (y/n): ") == 'n') {
+        cout << "Returning to the main menu." << endl;
+        return;
+    }
+
+    // Recover inventory for every item recorded in the order.
+    string menuList[MAX_ITEMS][4];
+    int menuCount = LoadMenuList(menuList);
+    ifstream orderFile(path);
+    string orderLine;
+    int restoredItems = 0;
+
+    while (getline(orderFile, orderLine)) {
+        size_t dot = orderLine.find(". ");
+        size_t quantityMarker = orderLine.find(" x", dot == string::npos ? 0 : dot + 2);
+        size_t priceMarker = orderLine.find(" - PHP", quantityMarker == string::npos ? 0 : quantityMarker + 2);
+
+        if (dot == string::npos || quantityMarker == string::npos || priceMarker == string::npos)
+            continue;
+
+        string itemName = orderLine.substr(dot + 2, quantityMarker - (dot + 2));
+        string quantityText = orderLine.substr(quantityMarker + 2, priceMarker - (quantityMarker + 2));
+
+        try {
+            int quantity = stoi(quantityText);
+            if (quantity <= 0) continue;
+
+            for (int i = 0; i < menuCount; i++) {
+                if (menuList[i][1] == itemName) {
+                    string itemPath = "menuitems/" + menuList[i][0] + ".txt";
+                    ifstream itemInput(itemPath);
+                    vector<string> itemData;
+                    string itemDataLine;
+                    while (getline(itemInput, itemDataLine))
+                        itemData.push_back(itemDataLine);
+                    itemInput.close();
+
+                    if (itemData.size() >= 6) {
+                        // Chicken files include a piece-quantity line before stock.
+                        size_t stockIndex = (itemData[2] == "Chicken") ? 4 : 3;
+                        if (stockIndex < itemData.size()) {
+                            int currentStock = stoi(itemData[stockIndex]);
+                            itemData[stockIndex] = to_string(currentStock + quantity);
+
+                            ofstream itemOutput(itemPath);
+                            for (const string& value : itemData)
+                                itemOutput << value << '\n';
+                            itemOutput.close();
+
+                            menuList[i][2] = itemData[stockIndex];
+                            restoredItems++;
+                        }
+                    }
+                    break;
+                }
+            }
+        } catch (const exception&) {
+            // Ignore malformed item rows rather than changing unrelated inventory.
+        }
+    }
+    orderFile.close();
+    SaveMenuList(menuList, menuCount);
+
+    filesystem::remove(path);
+
+    vector<string> keep;
+    ifstream in("orderlist.txt");
+    while (getline(in, line))
+        if (line.rfind(orderID + " ", 0) != 0) keep.push_back(line);
+
+    ofstream out("orderlist.txt");
+    for (const string& entry : keep) out << entry << '\n';
+
+    cout << "Order has been deleted." << endl;
+    cout << "Stock has been restored for " << restoredItems << " menu item(s)." << endl;
+}
+void orders::displayRemainingStocks() {
+    string list[MAX_ITEMS][4];
+    int count = LoadMenuList(list);
+    cout << "\nRemaining Stocks\n";
+    for (int i = 0; i < count; i++)
+        cout << list[i][0] << " " << list[i][1] << " - " << list[i][2] << " left"
+             << (stoi(list[i][2]) == 0 ? " (Sold Out)" : "") << '\n';
+}
+
+void orders::orderMenu() {
+    int choice;
+    do {
+        cout << "\nOrder Menu:\n"
+             << "1. Display All Orders\n"
+             << "2. Display One Order\n"
+             << "3. Delete Order\n"
+             << "4. Display Total Payments Received\n"
+             << "5. Display Remaining Stocks\n"
+             << "6. Display Orders by Branch\n"
+             << "7. Display Orders by Menu Item\n"
+             << "8. Display Total Orders per Branch and Menu Item\n"
+             << "0. Back\n\nEnter your choice (0-8): ";
+        choice = intValidation(8, 0);
+        switch (choice) {
+            case 1: displayAllOrders(); break;
+            case 2: displayOneOrder(); break;
+            case 3: deleteOrder(); break;
+            case 4: displayTotalPayments(); break;
+            case 5: displayRemainingStocks(); break;
+            case 6: displayOrdersByBranch(); break;
+            case 7: displayOrdersByMenuItem(); break;
+            case 8: displayOrderTotalsByBranchAndItem(); break;
+        }
+    } while (choice != 0);
+}
+
+void DisplayItems() {
+    cout << "1. Show All Menu Items" << endl;
+    cout << "2. Show One Menu Item" << endl;
+    cout << "0. Back" << endl;
+
+    int choice = Range("Enter your choice (0-2):", 0, 2);
 
     if (choice == 1) {
         menuitem::showall();
@@ -1266,13 +1584,13 @@ void DisplayItems() {
     else if (choice == 2) {
         string code;
 
-        cout << "Enter the ITEM CODE (e.g., M-001):" << endl;
+        cout << "Enter item code (e.g., M-001):" << endl;
         getline(cin, code);
 
         code = CheckCode(code);
 
         if (code == "") {
-            cout << "Invalid item code. The format is M-XXX (e.g., M-001)." << endl;
+            cout << "Invalid input. Please enter an item code in M-001 format." << endl;
             return;
         }
 
@@ -1286,6 +1604,80 @@ void DisplayItems() {
         item.show();
     }
 }
+
+class OrderManager : public manager {
+public:
+    void menu() {
+        // The orders class owns the individual order operations.
+        orders::orderMenu();
+    }
+};
+
+class MenuManager : public manager {
+public:
+    void menu() {
+        int action;
+        do {
+            cout << "\nMenu Management:\n"
+                 << "1. Add Menu Item\n"
+                 << "2. Show Menu Items\n"
+                 << "3. Delete Menu Item\n"
+                 << "0. Back\n\nEnter your choice (0-3): ";
+            action = intValidation(3, 0);
+
+            if (action == 1) {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                menuitem::addmenu();
+            } else if (action == 2) {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                DisplayItems();
+            } else if (action == 3) {
+                cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                menuitem::deleteitem();
+            }
+        } while (action != 0);
+    }
+};
+
+void manager::menu() {
+    int choice;
+    do {
+        cout << "\nLogged In as Manager:\n"
+             << "1. Orders\n"
+             << "2. Branches\n"
+             << "3. Menu\n"
+             << "0. Exit\n\nEnter your choice (0-3): ";
+        choice = intValidation(3, 0);
+
+        if (choice == 1) {
+            OrderManager orderManager;
+            orderManager.menu();
+        } else if (choice == 2) {
+            BranchManager branchManager;
+            int action;
+            do {
+                cout << "\nBranch Menu:\n"
+                     << "1. Add Branch\n"
+                     << "2. Show Branches\n"
+                     << "3. Delete Branch\n"
+                     << "0. Back\n\nEnter your choice (0-3): ";
+                action = intValidation(3, 0);
+                if (action == 1) {
+                    cin.ignore(numeric_limits<streamsize>::max(), '\n');
+                    branchManager.addBranch();
+                } else if (action == 2) {
+                    branchManager.showBranches();
+                } else if (action == 3) {
+                    branchManager.deleteBranch();
+                }
+            } while (action != 0);
+        } else if (choice == 3) {
+            MenuManager menuManager;
+            menuManager.menu();
+        }
+    } while (choice != 0);
+}
+
 void logo() {
         cout << R"(                           pu|||/z
                        /#xtvUJXn/))n  ..
